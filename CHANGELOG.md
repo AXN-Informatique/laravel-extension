@@ -1,6 +1,12 @@
 Changelog
 =========
 
+11.8.0 (2026-09-02)
+-------------------
+
+- Widened the `forxer/generic-term-translations-for-laravel` constraint (+ `^2.0`)
+
+
 11.7.1 (2026-07-12)
 -------------------
 
