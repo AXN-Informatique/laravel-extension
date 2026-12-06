@@ -28,13 +28,7 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__.'/src',
     ])
-
-    // Up from PHP X.x to 8.4
     ->withPhpSets()
-
-    // only PHP 8.4
-    // ->withPhpSets(php84: true)
-
     ->withRules([
         EloquentWhereRelationTypeHintingParameterRector::class,
         EloquentWhereTypeHintClosureParameterRector::class,
@@ -55,6 +49,17 @@ return RectorConfig::configure()
         codeQuality: true,
         codingStyle: true,
         typeDeclarations: true,
-        instanceOf: true,
-        earlyReturn: true,
+
+        typeDeclarationDocblocks: false,
+        privatization: false,
+        naming: false,
+        namedArgs: false,
+        carbon: false,
+        rectorPreset: false,
+        phpunitCodeQuality: false,
+        phpunitNarrowAsserts: false,
+        phpunitMockToStub: false,
+        doctrineCodeQuality: false,
+        symfonyCodeQuality: false,
+        symfonyConfigs: false,
     );
