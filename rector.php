@@ -2,7 +2,6 @@
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\Config\RectorConfig;
-use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 use RectorLaravel\Rector\Class_\UnifyModelDatesWithCastsRector;
 use RectorLaravel\Rector\FuncCall\RemoveDumpDataDeadCodeRector;
 use RectorLaravel\Rector\MethodCall\EloquentWhereRelationTypeHintingParameterRector;
@@ -36,13 +35,6 @@ return RectorConfig::configure()
     // only PHP 8.4
     // ->withPhpSets(php84: true)
 
-    ->withSkip([
-        // This native PHP attribute is not very useful;
-        // better to rely on static analysis.
-        // Also, at the time of writing,
-        // the rule doesn't work properly, it's buggy...
-        AddOverrideAttributeToOverriddenMethodsRector::class,
-    ])
     ->withRules([
         EloquentWhereRelationTypeHintingParameterRector::class,
         EloquentWhereTypeHintClosureParameterRector::class,
