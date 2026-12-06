@@ -74,7 +74,7 @@ enum AppEnv
      */
     public static function isProd(self|string $env): bool
     {
-        return \in_array(self::nameStringFromValue($env), self::PROD_NAMES);
+        return \in_array(self::nameStringFromValue($env), self::PROD_NAMES, true);
     }
 
     /**
@@ -90,7 +90,7 @@ enum AppEnv
      */
     public static function isPreprod(self|string $env): bool
     {
-        return \in_array(self::nameStringFromValue($env), self::PREPROD_NAMES);
+        return \in_array(self::nameStringFromValue($env), self::PREPROD_NAMES, true);
     }
 
     /**
@@ -106,7 +106,7 @@ enum AppEnv
      */
     public static function isTest(self|string $env): bool
     {
-        return \in_array(self::nameStringFromValue($env), self::TEST_NAMES);
+        return \in_array(self::nameStringFromValue($env), self::TEST_NAMES, true);
     }
 
     /**
@@ -122,7 +122,7 @@ enum AppEnv
      */
     public static function isLocal(self|string $env): bool
     {
-        return \in_array(self::nameStringFromValue($env), self::LOCAL_NAMES);
+        return \in_array(self::nameStringFromValue($env), self::LOCAL_NAMES, true);
     }
 
     /**

@@ -27,9 +27,7 @@ if (! function_exists('app_env_enum')) {
     {
         static $appEnvEnum = null;
 
-        if ($appEnvEnum === null) {
-            $appEnvEnum = AppEnv::from(app()->environment());
-        }
+        $appEnvEnum ??= AppEnv::from(app()->environment());
 
         return $appEnvEnum;
     }
@@ -49,9 +47,7 @@ if (! function_exists('app_env_name')) {
     {
         static $appEnvName = null;
 
-        if ($appEnvName === null) {
-            $appEnvName = AppEnv::name(app_env_enum());
-        }
+        $appEnvName ??= AppEnv::name(app_env_enum());
 
         return $appEnvName;
     }
@@ -102,7 +98,7 @@ if (! function_exists('collect_models')) {
      */
     function collect_models(array $models): EloquentCollection
     {
-        if (! array_all($models, fn ($model): bool => $model instanceof EloquentModel)) {
+        if (! array_all($models, fn (mixed $model): bool => $model instanceof EloquentModel)) {
             throw new InvalidArgumentException('The collect_models helper expects an array of Eloquent Model');
         }
 
@@ -273,7 +269,7 @@ if (! function_exists('human_readable_bytes_size')) {
      */
     function human_readable_bytes_size(int $bytes, int $decimals = 0, bool $trimZeroDecimals = false, ?BytesConvention $convention = null): string
     {
-        if ($convention === null) {
+        if (! $convention instanceof BytesConvention) {
             $base = 1024;
             $unitKeys = ['unit.B', 'unit.kB', 'unit.MB', 'unit.GB', 'unit.TB'];
         } else {
