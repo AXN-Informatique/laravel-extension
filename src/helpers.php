@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Axn\ToolKit\Enums\AppEnv;
 use Axn\ToolKit\Enums\BytesConvention;
 use Axn\ToolKit\MimeTypeToFontAwesomeIcon;
+use Axn\ToolKit\PackageAsset;
+use Axn\ToolKit\PackageAssetNotFoundException;
 use Axn\ToolKit\VersionNumber;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
@@ -405,5 +407,18 @@ if (! function_exists('semver_to_id')) {
     function semver_to_id(string $version): int
     {
         return VersionNumber::toId($version);
+    }
+}
+
+if (! function_exists('package_asset')) {
+    /**
+     * Get the versioned URL of a compiled file published by a package in
+     * public/vendor/<directory>, read from the manifest.json published next to it.
+     *
+     * @throws PackageAssetNotFoundException
+     */
+    function package_asset(string $directory, string $file): string
+    {
+        return app(PackageAsset::class)($directory, $file);
     }
 }

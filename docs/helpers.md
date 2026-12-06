@@ -29,6 +29,7 @@ Helpers
 - [trans_ucfirst()](#trans_ucfirst)
 - [is_valid_model()](#is_valid_model)
 - [semver_to_id()](#semver_to_id)
+- [package_asset()](#package_asset)
 
 
 ## app_env_enum()
@@ -372,3 +373,45 @@ semver_to_id('10.38.2');  // 103802
 ```
 
 Note: Does not support pre-release versions (RC, beta, etc.)
+
+
+## package_asset()
+
+Get the versioned URL of a compiled file (CSS, JS...) that a package publishes in `public/vendor/<directory>`. The fingerprint comes from the `manifest.json` published next to the files: it plays the role of `mix()` for files that the package compiles itself, and the application does not.
+
+Parameters:
+- `$directory` - The directory of the files in `public/vendor` (surrounding slashes are ignored)
+- `$file` - The file name, as listed in the manifest
+
+```blade
+<link rel="stylesheet" href="{{ package_asset('my-package/admin', 'my-package-admin.css') }}">
+<script src="{{ package_asset('my-package/admin', 'my-package-admin.js') }}" defer></script>
+```
+
+The manifest maps each file to its fingerprint (for example the md5 of its content):
+
+```json
+{
+    "my-package-admin.css": "624797fb0d8537faeb6901bf64e9df93",
+    "my-package-admin.js": "8fc0a9c68c6b0338f3f113ff1e5bde01"
+}
+```
+
+```php
+package_asset('my-package/admin', 'my-package-admin.js');
+// "https://example.com/vendor/my-package/admin/my-package-admin.js?id=8fc0a9c68c6b0338f3f113ff1e5bde01"
+```
+
+When the manifest is missing or unreadable, or does not list the file:
+- in debug mode (`app.debug`), it throws `Axn\ToolKit\PackageAssetNotFoundException`, whose message gives the command to publish the files again: `php artisan vendor:publish --tag=<package>-dist --force`, `<package>` being the first segment of the directory;
+- otherwise, it reports the exception with `report()` and returns the URL without fingerprint, so the page still loads.
+
+Each manifest is read once for the lifetime of the container, as `mix()` does: under Laravel Octane, restart the workers after publishing new files.
+
+On the package side, the service provider publishes the compiled files with two tags: `laravel-assets`, which the `post-update-cmd` script of a Laravel application republishes on each `composer update`, and `<package>-dist`, the tag given in the exception message.
+
+```php
+$this->publishes([
+    __DIR__.'/../dist/admin' => public_path('vendor/my-package/admin'),
+], ['laravel-assets', 'my-package-dist']);
+```

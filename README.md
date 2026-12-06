@@ -56,6 +56,7 @@ Use the locales publisher of [Laravel Lang](https://laravel-lang.com/) to add/up
 | `trans_ucfirst()` | Translate with first char uppercase |
 | `is_valid_model()` | Check if class is valid Eloquent model |
 | `semver_to_id()` | Convert semver to numeric ID |
+| `package_asset()` | Versioned URL of a compiled file published by a package |
 
 ### Blade Directives
 

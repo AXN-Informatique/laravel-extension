@@ -1,6 +1,13 @@
 Changelog
 =========
 
+11.9.0 (2026-12-06)
+-------------------
+
+- Added `package_asset()` helper: versioned URL of a compiled file published by a package in `public/vendor/<directory>`, read from its `manifest.json`
+- Added a test suite (Pest on Orchestra Testbench)
+
+
 11.8.0 (2026-09-02)
 -------------------
 

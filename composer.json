@@ -21,7 +21,10 @@
     "require-dev": {
         "laravel/pint": "^1.32.3",
         "driftingly/rector-laravel": "^2.7.3",
-        "rector/rector": "^2.9.3"
+        "rector/rector": "^2.9.3",
+        "orchestra/testbench": "^11.3.1",
+        "pestphp/pest": "^5.3.7",
+        "phpunit/phpunit": "^13.4.7"
     },
     "autoload": {
         "psr-4": {
@@ -31,11 +34,21 @@
             "src/helpers.php"
         ]
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Axn\\ToolKit\\Tests\\": "tests/"
+        }
+    },
     "extra": {
         "laravel": {
             "providers": [
                 "Axn\\ToolKit\\ServiceProvider"
             ]
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
         }
     }
 }

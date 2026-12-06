@@ -26,19 +26,25 @@ Tool Kit for Laravel is a utility package providing helpers, Blade directives, c
 ./vendor/bin/rector --dry-run
 ```
 
-### No Test Suite
+### Tests
 
-This package currently has no automated tests. Manual testing should be performed in a Laravel application that requires this package.
+```bash
+# Run the test suite (Pest 5 on Orchestra Testbench)
+./vendor/bin/pest
+```
+
+Tests live in `tests/Feature` and boot the package through `tests/TestCase.php`. Only `package_asset()` is covered so far; the other helpers are still checked manually in a Laravel application that requires this package.
 
 ## Architecture
 
 ### File Structure
 
 - `src/helpers.php` - Global helper functions (auto-loaded via Composer)
-- `src/ServiceProvider.php` - Registers Blade directives, components, and views
+- `src/ServiceProvider.php` - Registers Blade directives, components, views and the `PackageAsset` singleton
 - `src/Enums/` - `AppEnv` (environment standardization) and `Civilities` (form titles)
 - `src/MimeTypeToFontAwesomeIcon.php` - Static MIME type to FontAwesome icon mappings (FA5, FA6, FA7)
 - `src/VersionNumber.php` - Semantic version to numeric ID conversion
+- `src/PackageAsset.php` - Versioned URL of a compiled file published by a package in `public/vendor/<directory>` (`package_asset()` helper), read from its `manifest.json`; `PackageAssetNotFoundException` when the manifest or the entry is missing
 - `src/Components/RequiredFieldMarker.php` - Blade component for form required indicators
 - `resources/views/components/` - Blade view templates
 - `resources/boost/` - Laravel Boost guidelines asset (AI context for consuming applications)

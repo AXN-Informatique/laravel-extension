@@ -18,7 +18,7 @@ class ServiceProvider extends BaseServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(PackageAsset::class);
     }
 
     /**
