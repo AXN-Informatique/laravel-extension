@@ -1,6 +1,12 @@
 Changelog
 =========
 
+11.10.0 (unreleased)
+--------------------
+
+- Added an internal module to build the assets of AXN packages (`resources/js/build-package-assets.mjs`): in-memory compilation, md5 manifest, `--check` mode
+
+
 11.9.0 (2026-12-06)
 -------------------
 

@@ -31,9 +31,14 @@ Tool Kit for Laravel is a utility package providing helpers, Blade directives, c
 ```bash
 # Run the test suite (Pest 5 on Orchestra Testbench)
 ./vendor/bin/pest
+
+# Run the tests of the build module alone (Node built-in test runner)
+node --test 'tests/js/*.test.mjs'
 ```
 
-Tests live in `tests/Feature` and boot the package through `tests/TestCase.php`. Only `package_asset()` is covered so far; the other helpers are still checked manually in a Laravel application that requires this package.
+Tests live in `tests/Feature` and boot the package through `tests/TestCase.php`. Only `package_asset()` and the build module are covered so far; the other helpers are still checked manually in a Laravel application that requires this package.
+
+The build module is tested in `tests/js` with `node:test`, fake sass and esbuild objects and temporary directories: no npm dependency is needed. `tests/Feature/BuildPackageAssetsTest.php` runs them, so `./vendor/bin/pest` covers them (skipped when `node` is missing). A test that triggers a check failure must reset `process.exitCode` to 0, otherwise the runner exits with an error although every test passed.
 
 ## Architecture
 
@@ -48,6 +53,7 @@ Tests live in `tests/Feature` and boot the package through `tests/TestCase.php`.
 - `src/Components/RequiredFieldMarker.php` - Blade component for form required indicators
 - `resources/views/components/` - Blade view templates
 - `resources/boost/` - Laravel Boost guidelines asset (AI context for consuming applications)
+- `resources/js/build-package-assets.mjs` - Internal Node module shared by the `build.mjs` of AXN packages: compiles their assets in memory, writes `dist/<theme>/` with an md5 `manifest.json` (the one `package_asset()` reads), or compares with `--check`. Imports only `node:*` modules: the package passes its own sass and esbuild. No backward compatibility promise: a release that changes the produced files says so in the changelog ("rebuild packages")
 
 ### Key Patterns
 

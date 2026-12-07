@@ -18,6 +18,7 @@ Documentation
 - [Blade Directives](blade-directives.md) — @nltobr, @nltobrcompact, @nltop, @nltopflat
 - [Components](components.md) — Required field marker
 - [Enums](enums.md) — AppEnv, BytesConvention, Civilities
+- [Build Package Assets](build-package-assets.md): internal Node module that builds the compiled assets of AXN packages
 
 
 Installation

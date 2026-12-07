@@ -9,6 +9,7 @@ Includes a set of useful tools for the Laravel framework.
 - [Blade Directives](docs/blade-directives.md) - @nltobr, @nltobrcompact, @nltop, @nltopflat
 - [Components](docs/components.md) - Required field marker
 - [Enums](docs/enums.md) - AppEnv, BytesConvention, Civilities
+- [Build Package Assets](docs/build-package-assets.md): internal Node module that builds the compiled assets of AXN packages
 
 
 ## Installation
