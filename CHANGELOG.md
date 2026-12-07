@@ -1,6 +1,12 @@
 Changelog
 =========
 
+11.10.1 (2026-12-07)
+--------------------
+
+- Documented what a package does when a release changes the files produced by the build module: rebuild its `dist/` and raise its constraint on this package (`docs/build-package-assets.md`)
+
+
 11.10.0 (2026-12-07)
 --------------------
 
