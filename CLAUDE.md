@@ -53,7 +53,7 @@ The build module is tested in `tests/js` with `node:test`, fake sass and esbuild
 - `src/Components/RequiredFieldMarker.php` - Blade component for form required indicators
 - `resources/views/components/` - Blade view templates
 - `resources/boost/` - Laravel Boost guidelines asset (AI context for consuming applications)
-- `resources/js/build-package-assets.mjs` - Internal Node module shared by the `build.mjs` of AXN packages: compiles their assets in memory, writes `dist/<theme>/` with an md5 `manifest.json` (the one `package_asset()` reads), or compares with `--check`. Imports only `node:*` modules: the package passes its own sass and esbuild. No backward compatibility promise: a release that changes the produced files says so in the changelog ("rebuild packages")
+- `resources/js/build-package-assets.mjs` - Internal Node module shared by the `build.mjs` of AXN packages: compiles their assets in memory, writes `dist/<theme>/` with an md5 `manifest.json` (the one `package_asset()` reads), or compares with `--check`. Imports only `node:*` modules: the package passes its own sass and esbuild. No backward compatibility promise: a release that changes the produced files says so in the changelog ("rebuild packages and raise their constraint"; procedure in `docs/build-package-assets.md`)
 
 ### Key Patterns
 

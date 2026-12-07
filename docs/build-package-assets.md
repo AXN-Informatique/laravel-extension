@@ -8,7 +8,7 @@ Build Package Assets
 
 `resources/js/build-package-assets.mjs` is a Node module that builds the compiled assets of a package: the stylesheets and scripts its views load with [`package_asset()`](helpers.md#package_asset), ready to serve. Applications have nothing to compile for the package: they publish its `dist/` directory in `public/vendor/<package>`.
 
-> **Internal tool.** This module is shared by the `build.mjs` of AXN packages. It comes with no backward compatibility promise: a minor release of this package may change the declaration it accepts or the files it produces. When a release does, its changelog says so, and each package rebuilds its `dist/`.
+> **Internal tool.** This module is shared by the `build.mjs` of AXN packages. It comes with no backward compatibility promise: a minor release of this package may change the declaration it accepts or the files it produces. When a release does, its changelog says so, and each package rebuilds its `dist/` and raises its constraint on this package (see [When a release changes the produced files](#when-a-release-changes-the-produced-files)).
 
 
 Usage
@@ -96,6 +96,19 @@ dist/admin/sb-admin/
 ```
 
 Commit `dist/` with the sources, and rebuild it in the same commit as a source change.
+
+
+When a release changes the produced files
+-----------------------------------------
+
+The release of this package installed on a machine is the one that compiles. After a `composer update` that brings a release changing the produced files, `npm run check` reports files of `dist/` as outdated although no source of the package changed. Then, in the package:
+
+1. Read this package's changelog for the installed release (`composer show axn/tool-kit-for-laravel`), and adapt `build.mjs` if the declaration changed.
+2. Run `npm run build`, and check the pages that load the rebuilt files.
+3. Raise the package's constraint on `axn/tool-kit-for-laravel`, in its `composer.json`, to that release (for example from `^11.10` to `^11.11`). On a machine still on an earlier release, the files compile differently, and `npm run check` reports `dist/` as outdated although nothing is wrong. Since `package_asset()` also makes this package a runtime dependency, the constraint applies to applications too: they upgrade this package along with the package being built.
+4. Commit `composer.json`, `build.mjs` if it changed, and `dist/` together, then release the package, with a changelog entry such as "Requires axn/tool-kit-for-laravel 11.11".
+
+When the package does not commit its `composer.lock`, run `composer update axn/tool-kit-for-laravel` on the other machines after pulling the new constraint: the local lock file still pins the earlier release, and `composer install` only warns that it is out of date.
 
 
 Why the package passes sass and esbuild
