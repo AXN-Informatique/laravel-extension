@@ -26,6 +26,10 @@
  *                 'package.js': { scripts: ['node_modules/library/library.js', 'resources/assets/js/package.js'] },
  *                 'package.css': { sass: 'resources/assets/sass/package.scss' },
  *             },
+ *             'editor': {
+ *                 'editor.js': { bundle: 'resources/js/index.js', esbuildOptions: { format: 'iife', globalName: 'Editor' } },
+ *                 'editor.css': { bundle: 'resources/css/editor.css' },
+ *             },
  *         },
  *     })
  *
@@ -42,9 +46,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, relative, resolve } from 'node:path'
 
 /**
- * @typedef {{ scripts: string[] } | { sass: string }} Output
+ * @typedef {{ scripts: string[] } | { sass: string } | { bundle: string, esbuildOptions?: object }} Output
  *   `scripts`: files concatenated in this order, then minified (paths relative
  *   to the package root). `sass`: a stylesheet compiled by Dart Sass.
+ *   `bundle`: an entry point (script or stylesheet) bundled by esbuild with its
+ *   imports, `esbuildOptions` merged over the defaults; it must produce exactly
+ *   one file.
  */
 
 /**
@@ -53,7 +60,8 @@ import { dirname, relative, resolve } from 'node:path'
  * @param {Record<string, Record<string, Output>>} options.themes Produced files,
  *   by theme directory under `dist/`.
  * @param {{ compile: Function }} [options.sass] Dart Sass, required by stylesheets.
- * @param {{ transform: Function }} [options.esbuild] esbuild, required by scripts.
+ * @param {{ transform: Function, build: Function }} [options.esbuild] esbuild,
+ *   required by scripts (`transform`) and bundles (`build`).
  * @param {object} [options.sassOptions] Dart Sass options, merged over the defaults.
  * @param {boolean} [options.check] Compare with `dist/` instead of writing it.
  * @param {{ log: Function, error: Function }} [options.output]
@@ -145,22 +153,64 @@ function filesIn(directory) {
 function validate(themes, { sass, esbuild }) {
     for (const [theme, outputs] of Object.entries(themes)) {
         for (const [name, declaration] of Object.entries(outputs)) {
-            const hasScripts = 'scripts' in declaration
-            const hasSass = 'sass' in declaration
-
-            if (hasScripts === hasSass) {
-                throw new Error(`Output "${theme}/${name}" must declare either "scripts" or "sass".`)
-            }
-
-            if (hasScripts && !esbuild) {
-                throw new Error(`Output "${theme}/${name}" declares scripts, but no esbuild was given.`)
-            }
-
-            if (hasSass && !sass) {
-                throw new Error(`Output "${theme}/${name}" declares a stylesheet, but no sass was given.`)
-            }
+            validateOutput(`${theme}/${name}`, declaration, { sass, esbuild })
         }
     }
+}
+
+function validateOutput(output, declaration, { sass, esbuild }) {
+    const hasScripts = 'scripts' in declaration
+    const hasSass = 'sass' in declaration
+    const hasBundle = 'bundle' in declaration
+
+    if (hasScripts + hasSass + hasBundle !== 1) {
+        throw new Error(`Output "${output}" must declare exactly one of "scripts", "sass" or "bundle".`)
+    }
+
+    if (hasScripts && !(Array.isArray(declaration.scripts) && declaration.scripts.length > 0 && declaration.scripts.every(isPath))) {
+        throw new Error(`Output "${output}" must give a non-empty list of paths in "scripts".`)
+    }
+
+    for (const key of ['sass', 'bundle']) {
+        if (key in declaration && !isPath(declaration[key])) {
+            throw new Error(`Output "${output}" must give a non-empty path in "${key}".`)
+        }
+    }
+
+    if ('esbuildOptions' in declaration) {
+        validateEsbuildOptions(output, declaration.esbuildOptions, hasBundle)
+    }
+
+    if (hasScripts && typeof esbuild?.transform !== 'function') {
+        throw new Error(`Output "${output}" declares scripts, but no esbuild with transform() was given.`)
+    }
+
+    if (hasSass && typeof sass?.compile !== 'function') {
+        throw new Error(`Output "${output}" declares a stylesheet, but no sass with compile() was given.`)
+    }
+
+    if (hasBundle && typeof esbuild?.build !== 'function') {
+        throw new Error(`Output "${output}" declares a bundle, but no esbuild with build() was given.`)
+    }
+}
+
+function validateEsbuildOptions(output, options, hasBundle) {
+    if (!hasBundle) {
+        throw new Error(`Output "${output}" declares esbuildOptions, which only apply to a bundle.`)
+    }
+
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+        throw new Error(`Output "${output}": "esbuildOptions" must be an object.`)
+    }
+
+    // esbuild would embed the map, sources included, in the only output file.
+    if (options.sourcemap !== undefined && options.sourcemap !== false) {
+        throw new Error(`Output "${output}" asks for a source map: dist/ files are published as they are, without source maps.`)
+    }
+}
+
+function isPath(value) {
+    return typeof value === 'string' && value !== ''
 }
 
 /**
@@ -175,9 +225,7 @@ async function compile({ root, themes, sass, esbuild, sassOptions }) {
         const manifest = {}
 
         for (const [name, declaration] of Object.entries(outputs)) {
-            const content = declaration.scripts
-                ? await buildScript(root, declaration.scripts, esbuild)
-                : buildStylesheet(root, declaration.sass, sass, sassOptions)
+            const content = await buildOutput(`${theme}/${name}`, declaration, { root, sass, esbuild, sassOptions })
 
             files.set(resolve(root, 'dist', theme, name), content)
             manifest[name] = createHash('md5').update(content).digest('hex')
@@ -187,6 +235,18 @@ async function compile({ root, themes, sass, esbuild, sassOptions }) {
     }
 
     return files
+}
+
+async function buildOutput(output, declaration, { root, sass, esbuild, sassOptions }) {
+    if ('scripts' in declaration) {
+        return buildScript(root, declaration.scripts, esbuild)
+    }
+
+    if ('sass' in declaration) {
+        return buildStylesheet(root, declaration.sass, sass, sassOptions)
+    }
+
+    return buildBundle(output, root, declaration, esbuild)
 }
 
 async function buildScript(root, scripts, esbuild) {
@@ -203,6 +263,35 @@ async function buildScript(root, scripts, esbuild) {
     })
 
     return result.code
+}
+
+/**
+ * Bundles an entry point with its imports. The package options come over the
+ * defaults; bundling, the entry, the working directory and the in-memory
+ * output are imposed. An error from esbuild, one returned by a plugin
+ * included, is not caught: nothing is written.
+ */
+async function buildBundle(output, root, { bundle, esbuildOptions = {} }, esbuild) {
+    const result = await esbuild.build({
+        minify: true,
+        logLevel: 'warning',
+        ...esbuildOptions,
+        bundle: true,
+        entryPoints: [resolve(root, bundle)],
+        absWorkingDir: root,
+        write: false,
+    })
+
+    // A plugin can still change the options it receives (`initialOptions`).
+    if (!Array.isArray(result.outputFiles)) {
+        throw new Error(`Output "${output}" got no output files from esbuild: a plugin must not change "write", which the module sets to false.`)
+    }
+
+    if (result.outputFiles.length !== 1) {
+        throw new Error(`Output "${output}" produced ${result.outputFiles.length} files: a bundle must produce exactly one.`)
+    }
+
+    return result.outputFiles[0].text
 }
 
 function buildStylesheet(root, file, sass, sassOptions) {

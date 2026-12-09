@@ -71,7 +71,7 @@ Options
 | `root` | Absolute path of the package root. Source paths are relative to it. |
 | `themes` | Files to produce, by theme directory under `dist/` (`'sb-admin'`, `'admin/sb-admin'`...), then by file name. |
 | `sass` | Dart Sass (`import * as sass from 'sass'`). Required when a file is a stylesheet. |
-| `esbuild` | esbuild (`import * as esbuild from 'esbuild'`). Required when a file is a script. |
+| `esbuild` | esbuild (`import * as esbuild from 'esbuild'`). Required when a file is a script or a bundle. |
 | `sassOptions` | Dart Sass options, merged over the defaults (`style: 'compressed'`, `loadPaths: ['<root>/node_modules']`). Options that only silence deprecation warnings (`quietDeps`, `silenceDeprecations`) do not change the stylesheet. |
 | `check` | Compare instead of writing. Defaults to the presence of `--check` in the command arguments. |
 
@@ -79,8 +79,58 @@ Each file declares exactly one source:
 
 - `scripts`: files concatenated in this order, joined by `;`, then minified by esbuild without bundling nor `format`. Top-level identifiers are not renamed, so the globals that the libraries set (`autosize`...) stay the ones the scripts expect. These are classic scripts, not modules.
 - `sass`: a stylesheet compiled by Dart Sass. Since `node_modules` is a load path, import libraries without a tilde: `@import 'bootstrap/scss/functions';`.
+- `bundle`: an entry point bundled by esbuild with everything it imports, for a script written as ES modules or a stylesheet with its `@import`s. See [Bundles](#bundles).
 
-An invalid declaration (no source, two sources, a missing compiler) throws before anything is compiled or written.
+An invalid declaration throws before anything is compiled or written: no source or several, an empty or mistyped source (`scripts` must be a non-empty list of paths, `sass` and `bundle` a non-empty path), `esbuildOptions` that is not an object or belongs to another kind of file, a source map, a missing compiler.
+
+
+Bundles
+-------
+
+A `bundle` output gives the path of its entry point, relative to the package root. esbuild picks the loader from its extension: a `.js` entry produces a script, a `.css` entry a stylesheet.
+
+```js
+themes: {
+    'editor': {
+        'editor.js': {
+            bundle: 'resources/js/index.js',
+            esbuildOptions: { format: 'iife', globalName: 'Editor', target: 'es2020' },
+        },
+        'editor.css': {
+            bundle: 'resources/css/editor.css',
+        },
+    },
+},
+```
+
+The module calls `esbuild.build()` with `minify: true` and `logLevel: 'warning'`, then the `esbuildOptions` of the file over these defaults. It imposes bundling (`bundle: true`), the entry point, the package root as working directory and an in-memory output (`write: false`).
+
+The files of `dist/` are published as they are: a `sourcemap` option other than `false` is refused, since esbuild would embed the map, sources included, in the published file.
+
+A bundle produces exactly one file. Without an output path, esbuild itself refuses what would produce several: a script that imports a stylesheet (`Cannot import "…" into a JavaScript file without an output path configured`) or code splitting (`Must use "outdir"`). Declare the stylesheet as its own `bundle` output instead. Should esbuild still return several files, the module refuses them (`produced N files: a bundle must produce exactly one`).
+
+`esbuildOptions` may pass esbuild plugins. An error returned by a plugin fails the build, and nothing is written, in build and in check mode alike. A plugin may read the options it receives (`build.initialOptions`) and add some, such as `metafile`, but must not change those the module imposes: with `write` turned back on, esbuild writes to the disk, even in check mode, and the module then fails. For example, a check on the packages that end up in the bundle:
+
+```js
+const checkPackages = {
+    name: 'check-packages',
+    setup(build) {
+        build.initialOptions.metafile = true
+        build.onEnd((result) => {
+            if (!result.metafile) {
+                return // the build already failed, esbuild reports why
+            }
+
+            const inputs = Object.keys(result.metafile.inputs) // relative to the package root
+            const refused = inputs.filter((input) => input.startsWith('node_modules/some-forbidden-package/'))
+
+            return refused.length > 0 ? { errors: [{ text: `Refused: ${refused.join(', ')}` }] } : {}
+        })
+    },
+}
+```
+
+Then `esbuildOptions: { format: 'iife', plugins: [checkPackages] }`.
 
 
 The `dist/` directory
