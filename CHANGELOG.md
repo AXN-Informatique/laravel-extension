@@ -1,6 +1,14 @@
 Changelog
 =========
 
+11.11.0 (2026-12-09)
+--------------------
+
+- Added a `bundle` output to the build module (`resources/js/build-package-assets.mjs`): an entry point bundled by esbuild with its imports, with options and plugins from the package; source maps are refused
+- The build module now checks each declared source (non-empty paths, `esbuildOptions` object, compiler function) before compiling anything
+- `scripts` and `sass` outputs are unchanged: packages built with 11.10 have nothing to rebuild
+
+
 11.10.1 (2026-12-07)
 --------------------
 
